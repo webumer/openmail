@@ -6,6 +6,13 @@ import { PROVIDER_PRESETS, ZOHO_REGIONS } from "../mail/presets.js";
 import type { AccountDraft } from "./forms.js";
 import { escapeHtml } from "./html.js";
 
+export const GA4_INLINE_SCRIPT = `
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+  gtag('config', 'G-7S5Z9059ZN');
+`;
+
 export const SUPPORT_EMAIL = "support@openmail.tools";
 export const SITE_URL = "https://mcp.openmail.tools";
 export const MCP_ENDPOINT = `${SITE_URL}/mcp`;
@@ -59,6 +66,9 @@ export function layout(title: string, body: string, options: LayoutOptions = {})
 <link rel="icon" type="image/png" href="/logo.png">
 <link rel="apple-touch-icon" href="/logo.png">
 <link rel="stylesheet" href="/static/style.css">
+${options.landing ? `<!-- Google tag (gtag.js) -->
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-7S5Z9059ZN"></script>
+<script>${GA4_INLINE_SCRIPT}</script>` : ""}
 </head>
 <body${options.landing ? ' class="landing"' : ""}>
 <a class="skip" href="#main">Skip to content</a>

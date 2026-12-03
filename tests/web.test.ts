@@ -1,4 +1,5 @@
 import { once } from "node:events";
+import { createHash } from "node:crypto";
 import type { Server } from "node:http";
 import type { AddressInfo } from "node:net";
 import { afterEach, describe, expect, it } from "vitest";
@@ -202,8 +203,49 @@ describe("web setup app", () => {
 
     const home = await fetch(`${base}/`);
     expect(home.status).toBe(200);
-    expectSecurityHeaders(home, true);
+    expectSecurityHeaders(home, true, false);
     expect(await home.text()).toContain("Sign up");
+  });
+
+  it("limits GA4 and its CSP permissions to the landing response", async () => {
+    const base = await start();
+    const response = await fetch(`${base}/`);
+    const html = await response.text();
+    const snippet = `<!-- Google tag (gtag.js) -->
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-7S5Z9059ZN"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+  gtag('config', 'G-7S5Z9059ZN');
+</script>`;
+    expect(html.slice(html.indexOf("<head>"), html.indexOf("</head>"))).toContain(snippet);
+    const csp = response.headers.get("content-security-policy")!;
+    const directives = Object.fromEntries(csp.split("; ").map((directive) => {
+      const [name, ...values] = directive.split(" ");
+      return [name, values];
+    }));
+    const inline = snippet.match(/<script>([\s\S]*?)<\/script>/)![1]!;
+    expect(directives["script-src"]).toContain(`'sha256-${createHash("sha256").update(inline).digest("base64")}'`);
+    expect(directives["script-src"]).toContain("https://www.googletagmanager.com");
+    for (const directive of ["img-src", "connect-src"]) {
+      for (const host of ["https://www.googletagmanager.com", "https://www.google-analytics.com", "https://region1.google-analytics.com"]) {
+        expect(directives[directive]).toContain(host);
+      }
+    }
+    for (const [path, options] of [
+      ["/mcp", {}],
+      ["/healthz", {}],
+      ["/api/signup", { method: "POST" }],
+      ["/signup", { method: "POST" }],
+      ["/accounts/test", { method: "POST" }],
+      ["/login", {}],
+      ["/.well-known/oauth-protected-resource", {}],
+    ] as const) {
+      const other = await fetch(`${base}${path}`, options);
+      expectSecurityHeaders(other, true);
+      expect(await other.text()).not.toContain("G-7S5Z9059ZN");
+    }
   });
 
   it("serves landing, privacy, terms, reviewer guide and logo", async () => {
@@ -214,7 +256,6 @@ describe("web setup app", () => {
     expect(home).toContain("https://mcp.openmail.tools/mcp");
     expect(home).toContain('href="/signup"');
     expect(home).not.toMatch(/style="/);
-    expect(home).not.toMatch(/<script>(?!<)/);
     expect(home).toContain("Read-only");
     expect(home).toContain('href="/privacy"');
     expect(home).toContain('rel="icon"');
@@ -409,8 +450,8 @@ describe("web setup app", () => {
   }
 });
 
-function expectSecurityHeaders(response: Response, hsts: boolean): void {
-  expect(response.headers.get("content-security-policy")).toBe(CONTENT_SECURITY_POLICY);
+function expectSecurityHeaders(response: Response, hsts: boolean, defaultCsp = true): void {
+  if (defaultCsp) expect(response.headers.get("content-security-policy")).toBe(CONTENT_SECURITY_POLICY);
   expect(response.headers.get("referrer-policy")).toBe("no-referrer");
   expect(response.headers.get("x-content-type-options")).toBe("nosniff");
   expect(response.headers.get("x-frame-options")).toBe("DENY");

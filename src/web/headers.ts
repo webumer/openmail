@@ -1,8 +1,15 @@
+import { createHash } from "node:crypto";
+import { GA4_INLINE_SCRIPT } from "./pages.js";
 import type { IncomingMessage, OutgoingHttpHeaders, ServerResponse } from "node:http";
 
 /** Exact policy from the milestone spec. No inline script or style. */
 export const CONTENT_SECURITY_POLICY =
   "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; form-action 'self'; frame-ancestors 'none'; base-uri 'none'";
+
+/** Landing-only policy permits the exact GA4 bootstrap and its endpoints. */
+export const LANDING_CONTENT_SECURITY_POLICY = CONTENT_SECURITY_POLICY
+  .replace("script-src 'self'", `script-src 'self' https://www.googletagmanager.com 'sha256-${createHash("sha256").update(GA4_INLINE_SCRIPT).digest("base64")}'`)
+  .replace("img-src 'self' data:", "img-src 'self' data: https://www.googletagmanager.com https://www.google-analytics.com https://region1.google-analytics.com; connect-src 'self' https://www.google-analytics.com https://region1.google-analytics.com https://www.googletagmanager.com");
 
 /** The site uses none of these browser features. */
 export const PERMISSIONS_POLICY =
