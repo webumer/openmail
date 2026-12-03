@@ -37,6 +37,7 @@ import {
   supportPage,
   termsPage,
 } from "./pages.js";
+import { LANDING_CONTENT_SECURITY_POLICY, overrideContentSecurityPolicy } from "./headers.js";
 import { renderMarkdown } from "./markdown.js";
 import { checkCustomHostFailure } from "./host-guard.js";
 import { mcpUrl } from "./public-url.js";
@@ -223,6 +224,7 @@ function renderHome(req: IncomingMessage, res: ServerResponse, url: URL, handler
   req.resume();
   const cookies = readCookies(cookieHeader(req));
   const session = readSession(handler.db, cookies.get(SESSION_COOKIE));
+  overrideContentSecurityPolicy(res, LANDING_CONTENT_SECURITY_POLICY);
   writeHtml(
     res,
     200,
