@@ -205,6 +205,11 @@ export async function originalFromSource(source: Buffer): Promise<OriginalMail> 
   };
 }
 
+/** RFC 5322 lines end in CRLF. Strict IMAP servers refuse APPEND of a message with a bare LF. */
+export function toCrlf(text: string): string {
+  return text.replace(/\r\n|\r|\n/g, "\r\n");
+}
+
 export async function buildRawMessage(input: {
   accountEmail: string;
   fromName?: string;
@@ -226,7 +231,7 @@ export async function buildRawMessage(input: {
     ...(input.cc.length > 0 ? { cc: input.cc } : {}),
     ...(input.bcc.length > 0 ? { bcc: input.bcc } : {}),
     subject: input.subject,
-    text: input.text,
+    text: toCrlf(input.text),
     messageId,
     date: new Date(),
     xMailer: "OpenMail",

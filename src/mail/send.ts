@@ -297,8 +297,10 @@ async function saveSentCopy(
     }
     await deps.imap.appendMessage(account, sent.path, raw, ["\\Seen"]);
     return { saved: true, folder: sent.path };
-  } catch {
-    warnings.push("The message was sent, but a copy was not saved to Sent.");
+  } catch (err) {
+    // The mail server's own text is never echoed; the category tells the user what kind of failure it was.
+    const reason = toMailError(err, account.password).message;
+    warnings.push(`The message was sent, but a copy was not saved to Sent (${reason}).`);
     return { saved: false, folder: null };
   }
 }

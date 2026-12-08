@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+- Sent copies of replies (and any multi-line message) were not saved on mailboxes whose IMAP server rejects a message with bare LF line endings. The message body was built with the line breaks the caller supplied, so a reply with a quoted original, or any new message with more than one line, reached the server with bare LF and `APPEND` was refused, while SMTP delivery still worked. Outgoing bodies are now normalised to CRLF. One-line new messages were unaffected, which is why only replies looked broken.
+- The "copy was not saved to Sent" warning now says the failure category, for example `(IMAP request failed)`. Server text is still never echoed.
+
 ## 0.6.1 - 2026-11-12
 
 ### Changed
