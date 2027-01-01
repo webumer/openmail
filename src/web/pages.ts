@@ -5,6 +5,7 @@ import type { GrantSummary } from "../oauth/grants.js";
 import { PROVIDER_PRESETS, ZOHO_REGIONS } from "../mail/presets.js";
 import type { AccountDraft } from "./forms.js";
 import { escapeHtml } from "./html.js";
+import { BLOG_URL } from "./seo.js";
 
 export const GA4_INLINE_SCRIPT = `
   window.dataLayer = window.dataLayer || [];
@@ -38,7 +39,7 @@ export function layout(title: string, body: string, options: LayoutOptions = {})
     ? `<a class="nav-link" href="/dashboard">Dashboard</a><form method="post" action="/logout"><input type="hidden" name="_csrf" value="${escapeHtml(options.csrf ?? "")}"><button class="btn btn-ghost" type="submit">Log out</button></form>`
     : `<a class="nav-link" href="/login">Log in</a><a class="btn btn-primary btn-sm" href="/signup">Get started</a>`;
   const sections = options.landing
-    ? `<nav class="nav-sections" aria-label="Sections"><a class="nav-link" href="#how">How it works</a><a class="nav-link" href="#connect">Connect</a><a class="nav-link" href="#security">Security</a><a class="nav-link" href="#faq">FAQ</a></nav>`
+    ? `<nav class="nav-sections" aria-label="Sections"><a class="nav-link" href="#how">How it works</a><a class="nav-link" href="#connect">Connect</a><a class="nav-link" href="#security">Security</a><a class="nav-link" href="#faq">FAQ</a><a class="nav-link" href="${BLOG_URL}">Blog</a></nav>`
     : "";
   return `<!DOCTYPE html>
 <html lang="en">
@@ -83,7 +84,7 @@ ${body}
 <footer class="site-footer"><div class="container footer-inner">
 <div class="footer-brand"><a class="brand" href="/">${LOGO_MARK}<span>OpenMail</span></a><p>Email for AI assistants. Any IMAP provider. Read-only by default; sending only when you turn it on.</p></div>
 <nav class="footer-links" aria-label="Footer">
-<a href="/privacy">Privacy</a><a href="/terms">Terms</a><a href="/support">Support</a><a href="/reviewers">Reviewers</a><a href="https://github.com/webumer/openmail" rel="noopener">GitHub</a><a href="mailto:${SUPPORT_EMAIL}">${SUPPORT_EMAIL}</a>
+<a href="/privacy">Privacy</a><a href="/terms">Terms</a><a href="/support">Support</a><a href="/reviewers">Reviewers</a><a href="${BLOG_URL}">Blog</a><a href="https://github.com/webumer/openmail" rel="noopener">GitHub</a><a href="mailto:${SUPPORT_EMAIL}">${SUPPORT_EMAIL}</a>
 </nav>
 <p class="copyright">© 2026 OpenMail</p>
 </div></footer>

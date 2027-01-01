@@ -45,6 +45,7 @@ import { AUTH_ATTEMPT_LIMIT, AUTH_ATTEMPT_WINDOW_MS, attemptAllowed, rateLimitEm
 import { clientAddress, formFields, isFormContentType, readBody, requestUrl, reviewerGuideMarkdown, staticFile } from "./request.js";
 import { createSession, destroySession, readSession, safeEqual, type SessionRecord } from "./session.js";
 import { safeNext } from "./next.js";
+import { robotsTxt, sitemapXml } from "./seo.js";
 import { listGrants, revokeGrantForUser } from "../oauth/grants.js";
 
 export interface WebAppConfig {
@@ -153,6 +154,12 @@ async function route(req: IncomingMessage, res: ServerResponse, url: URL, handle
   const accountDelete = ACCOUNT_DELETE.exec(pathname);
   const keyRevoke = KEY_REVOKE.exec(pathname);
   const appRevoke = APP_REVOKE.exec(pathname);
+  if (pathname === "/robots.txt" && (req.method === "GET" || req.method === "HEAD")) {
+    return writeText(req, res, "text/plain; charset=utf-8", robotsTxt());
+  }
+  if (pathname === "/sitemap.xml" && (req.method === "GET" || req.method === "HEAD")) {
+    return writeText(req, res, "application/xml; charset=utf-8", sitemapXml());
+  }
   if (pathname === "/" && req.method === "GET") return renderHome(req, res, url, handler);
   if (pathname === "/privacy" && req.method === "GET") return renderStatic(req, res, handler, "privacy");
   if (pathname === "/terms" && req.method === "GET") return renderStatic(req, res, handler, "terms");
@@ -179,6 +186,8 @@ async function route(req: IncomingMessage, res: ServerResponse, url: URL, handle
 function isWebPath(pathname: string): boolean {
   return (
     pathname === "/" ||
+    pathname === "/robots.txt" ||
+    pathname === "/sitemap.xml" ||
     pathname === "/privacy" ||
     pathname === "/terms" ||
     pathname === "/reviewers" ||
@@ -779,6 +788,18 @@ function forbidden(res: ServerResponse): void {
 
 function limited(res: ServerResponse): void {
   writeHtml(res, 429, statusPage("Too many attempts", "Try again in a few minutes."), [], { "retry-after": "900" });
+}
+
+/** Plain-text or XML response for crawler files. */
+function writeText(req: IncomingMessage, res: ServerResponse, contentType: string, body: string): void {
+  req.resume();
+  const payload = Buffer.from(body, "utf8");
+  res.writeHead(200, {
+    "content-type": contentType,
+    "content-length": payload.length,
+    "cache-control": "public, max-age=3600",
+  });
+  res.end(req.method === "HEAD" ? undefined : payload);
 }
 
 function methodNotAllowed(req: IncomingMessage, res: ServerResponse, allow: string): void {
